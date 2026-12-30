@@ -47,9 +47,13 @@ jobs:
 
   live:
     # Drives a real, headless FreeCAD from conda-forge.
-    name: Live tests / FreeCAD on Linux
+    name: Live tests / FreeCAD ${{ matrix.freecad }} on Linux
     needs: test
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        freecad: ["26.3", "1.1.3"]
     steps:
       - uses: actions/checkout@v4
 
@@ -65,7 +69,7 @@ jobs:
           environment-name: freecad
           # Pinned: conda-forge also has development snapshots such as 2026.09.16, which sort above
           # 26.3. FreeCAD does not bring CalculiX, which the simulation tests need.
-          create-args: -c conda-forge freecad=26.3 calculix
+          create-args: -c conda-forge freecad=${{ matrix.freecad }} calculix
           cache-environment: true
 
       - name: Sync dependencies (locked)

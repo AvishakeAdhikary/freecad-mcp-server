@@ -5,8 +5,8 @@ What was run in a real FreeCAD, what it showed, and what was not run.
 **Setup:** FreeCAD 26.3.0, Windows 11, December 2026, in a throwaway FreeCAD profile with SheetMetal
 0.8.32 and Fasteners 0.6.10. Every suite ran twice: headless, and with FreeCAD's window.
 
-**Linux:** FreeCAD 26.3.0 and CalculiX 2.24 from conda-forge, headless, December 2026: 106 passed and
-15 skipped, because SheetMetal and Fasteners were not installed there. CI runs the same.
+**Linux:** FreeCAD 26.3.0 and 1.1.3 with CalculiX 2.24 from conda-forge, headless, December 2026: on each,
+114 passed and 15 skipped, because SheetMetal and Fasteners were not installed there. CI runs both.
 
 ## The suites
 
@@ -15,7 +15,7 @@ What was run in a real FreeCAD, what it showed, and what was not run.
 | `test_live_ops.py` | 81 | Every plan op and every variant of it, all 19 mates, all tables, drawings, configurations, FEM and CAM steps |
 | `test_live_plans.py` | 23 | The example plans and the examples in the skills, rehearsal against real build, resume after a failure, parameters, undo, mated positions, numbered project files |
 | `test_live_calls.py` | 9 | The single tools, called one by one: a part, an assembly and a drawing, catalogues, comments, macros |
-| `test_live_tools.py` | 8 | Pictures without a window, a cantilever against the textbook, G-code against the stock, STEP round trip, two agents on one FreeCAD, unsaved work, a whole MCP session over stdio |
+| `test_live_tools.py` | 16 | Pictures without a window, a cantilever against the textbook, facing in every pattern, fillets that survive changes, G-code against the stock, STEP round trip, two agents on one FreeCAD, unsaved work, a whole MCP session over stdio |
 
 They compare volumes, positions and files, not only success flags. `tests/test_op_coverage.py` makes
 the offline suite fail when an op or variant has no live case.
@@ -63,7 +63,7 @@ of characters. See [benchmarks](../benchmarks/README.md).
 ## Not run
 
 * macOS, and FreeCAD's window on Linux.
-* FreeCAD releases other than 26.3, except [one run on 1.1.3](version-compatibility.md).
+* FreeCAD releases other than 26.3 and 1.1.3, and [1.1.3 in a window or with add-ons](version-compatibility.md).
 * The installers end to end. They were linted and tested against temporary folders; CI runs them.
 * Two servers closing documents at the same time under real memory pressure (tested offline only).
 * A note pinned by a real right-click (its storage and reading were tested).

@@ -112,6 +112,7 @@ non-linear FEM are not available.
 | Fasteners | Fasteners add-on (`REQUIRES_ADDON`) |
 | `get_selection`, `get_view(view="current")`, pinning notes | FreeCAD's window (`REQUIRES_GUI`) |
 | Two-direction patterns | FreeCAD 1.1 or later |
+| `cam` facing with pattern `one_way` | FreeCAD 26.3 or later |
 
 ## Skills, protocols, catalogues
 

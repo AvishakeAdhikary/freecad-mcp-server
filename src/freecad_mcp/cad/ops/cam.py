@@ -8,6 +8,7 @@ The job stays in the document as an ordinary CAM workbench job. Lengths in mm, f
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import json
 import re
 from dataclasses import dataclass
@@ -79,6 +80,8 @@ OPERATIONS: dict[str, Kind] = {
 _INTO_PART = ("tap", "thread_mill", "deburr", "engrave")
 _COOLANT = {"none": "None", "flood": "Flood", "mist": "Mist"}
 _FACE_PATTERNS = {"zigzag": "ZigZag", "one_way": "Directional", "spiral": "Spiral Rectangular"}
+#: The same for the facing operation before FreeCAD 26.3, which has no one-way passes.
+_OLD_FACE_PATTERNS = {"zigzag": "ZigZag", "spiral": "Offset"}
 _POCKET_PATTERNS = {"offset": "Offset", "zigzag": "ZigZag", "line": "Line", "grid": "Grid"}
 #: side of the part that faces the spindle -> its outward normal.
 SIDES = {
@@ -100,6 +103,13 @@ _STOCK = {
     "diameter": "length",
 }
 SHOWS = ("path", "result")
+
+
+def _module_of(kind: Kind) -> str:
+    """FreeCAD's module for an operation. Before 26.3 facing was a pocket on the stock, ``MillFace``."""
+    if kind.module == "MillFacing" and importlib.util.find_spec("Path.Op.MillFacing") is None:
+        return "MillFace"
+    return kind.module
 
 
 def cam_job(
@@ -346,11 +356,12 @@ class _Builder:
         kind = OPERATIONS[item["type"]]
         spec = self._tool(item, kind)
         for base, depths, extra in self._targets(item, kind, spec):
-            module = importlib.import_module(f"Path.Op.{kind.module}")
+            name = _module_of(kind)
+            module = importlib.import_module(f"Path.Op.{name}")
             label = item.get("name") or item["type"]
-            op = module.Create(label, parentJob=self.job)
+            op = self._create(module, label, spec)
             if gui():
-                _dress(op, kind.module)
+                _dress(op, name)
             op.Label = label
             op.ToolController = spec.controller
             if base:
@@ -369,6 +380,18 @@ class _Builder:
             self.record.append(
                 {"operation": shown.Name, "type": item["type"], "tool": self.tools.index(spec)}
             )
+
+    def _create(self, module, label: str, spec):
+        """A new operation. The job shows FreeCAD only the tool it will use.
+
+        With several to choose from, FreeCAD would ask in its window, and before 26.3 it fails without one.
+        """
+        tools = list(self.job.Tools.Group)
+        self.job.Tools.Group = [spec.controller]
+        try:
+            return module.Create(label, parentJob=self.job)
+        finally:
+            self.job.Tools.Group = tools
 
     def _tool(self, item: dict, kind: Kind) -> cam_tools.CutterSpec:
         wanted = item.get("tool")
@@ -514,10 +537,35 @@ class _Builder:
     # -- the fields of each type ---------------------------------------------------
 
     def _face(self, op, item, spec) -> None:
-        op.ClearingPattern = _FACE_PATTERNS[one_of(item.get("pattern", "zigzag"), "pattern", _FACE_PATTERNS)]
+        pattern = one_of(item.get("pattern", "zigzag"), "pattern", _FACE_PATTERNS)
+        if hasattr(op, "BoundaryShape"):
+            self._old_face(op, item, pattern, spec)
+        else:
+            op.ClearingPattern = _FACE_PATTERNS[pattern]
         op.StepOver = int(_share(item, 60))
         if "final_z" not in item:
             _set(op, "FinalDepth", self.bounds.ZMax)
+
+    def _old_face(self, op, item, pattern: str, spec) -> None:
+        """``MillFace``: it clears the outline of the stock, but does nothing without a face as base."""
+        if pattern not in _OLD_FACE_PATTERNS:
+            raise ToolError(
+                "UNSUPPORTED_CAPABILITY",
+                f"{item['label']}: facing with pattern '{pattern}' needs FreeCAD 26.3 or later.",
+                hint="Use pattern 'zigzag'.",
+            )
+        tops = [
+            ((round(face.BoundBox.ZMax, 4), face.BoundBox.ZMin), model, number)  # a flat top before a wall
+            for model in self.job.Model.Group
+            for number, face in enumerate(model.Shape.Faces, start=1)
+        ]
+        _, model, number = max(tops, key=lambda top: top[0])
+        op.Base = [(model, (f"Face{number}",))]
+        op.BoundaryShape = "Stock"
+        op.ClearingPattern = _OLD_FACE_PATTERNS[pattern]
+        op.ZigZagAngle = 0.0
+        # Past the edge, or the round tool leaves the corners. Rings fail from half the diameter on.
+        op.ExtraOffset = spec.diameter / (4 if pattern == "spiral" else 2)
 
     def _profile(self, op, item, spec) -> None:
         side = one_of(item.get("side", "outside"), "side", ("outside", "inside"))
@@ -551,7 +599,7 @@ class _Builder:
         if item.get("dwell"):
             op.DwellEnabled, op.DwellTime = True, item["dwell"]
         if item.get("tip_through", True) and abs(op.FinalDepth.Value - self.bounds.ZMin) < 1e-4:
-            op.ExtraOffset = "Tool Tip"
+            op.ExtraOffset = _tip_option(op)
 
     def _tap(self, op, item, spec) -> None:
         if item.get("dwell"):
@@ -631,6 +679,12 @@ class _Builder:
         )
         if gui():
             hide(self.job.Stock)
+
+
+def _tip_option(op) -> str:
+    """The choice that drills deeper by the length of the tip. Before 26.3 it was called "Drill Tip"."""
+    choices = op.getEnumerationsOfProperty("ExtraOffset")
+    return "Tool Tip" if "Tool Tip" in choices else "Drill Tip"
 
 
 def _set(op, prop: str, value: float) -> None:

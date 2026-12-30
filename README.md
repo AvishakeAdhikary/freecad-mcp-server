@@ -108,7 +108,7 @@ by hand.
 | `level` | Meaning |
 |---|---|
 | `verified` | The live test suite passes on this release: **26.3**. |
-| `compatible` | FreeCAD 1.0 or later. The code is written for it but has not been run on it. |
+| `compatible` | FreeCAD 1.0 or later. The code is written for it. CI runs 1.1.3 headless on Linux; the others have not been run. |
 | `unsupported` | Older than 1.0. The Assembly workbench is missing there. |
 
 See [docs/version-compatibility.md](docs/version-compatibility.md) for how to verify another release.
@@ -444,8 +444,8 @@ live tests in a headless FreeCAD on Linux.
   `UNSUPPORTED_CAPABILITY`. The full list with reasons is in
   [docs/capability-matrix.md](docs/capability-matrix.md).
 - **Proprietary CAD files** (SolidWorks, CATIA, NX and others) cannot be opened. Export STEP there.
-- **Only FreeCAD 26.3 on Windows is live-verified.** On other releases and systems the code is
-  tested offline.
+- **Only FreeCAD 26.3 on Windows is live-verified, with and without a window.** CI also runs 26.3 and
+  1.1.3 on Linux, headless and without add-ons. On other releases and systems the code is tested offline.
 - **Someone at the window can get in the way.** An open task dialog blocks changes; the error says so.
 - **A plan is not rolled back when a step fails.** Finished steps stay, and the run resumes after the fix.
 - **Post processors differ.** Some of FreeCAD's write no program end or fail on current releases;

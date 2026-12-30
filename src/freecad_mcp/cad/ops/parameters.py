@@ -19,6 +19,7 @@ from ...util import expressions
 from ...util.expressions import ANGLE, LENGTH, Quantity
 from ...util.result import ToolError, one_of
 from .. import components, selection
+from ..references import rebuild
 from ..session import errors_in, find_object, is_type, mark_helper, require_object
 
 SHEET = "Parameters"
@@ -245,7 +246,7 @@ def link_step(session, doc, tree_name, links: dict, geometry: list[int] | None =
             dimension_host(obj).setExpression(_expression_path(obj, dimension), bound)
             done.append(dimension["name"])
     if done:
-        doc.recompute()
+        rebuild(doc)
         broken = errors_in(doc)
         if broken:  # a link must never cost a feature
             for name in done:
@@ -342,7 +343,7 @@ def parameters(
     elif verb == "delete_configuration":
         changed = _delete_configuration(doc, _given(configuration, "configuration"))
     if verb != "list":
-        doc.recompute()
+        rebuild(doc)
         _refuse_broken(doc)
     if verb == "set" and changed["set"] and _table(doc):
         _store_active(doc)
@@ -658,7 +659,7 @@ def _apply(doc, name: str) -> None:
         if content and parameter in known:
             _write(doc, parameter, content)
     doc.Meta = {**doc.Meta, ACTIVE: name}
-    doc.recompute()
+    rebuild(doc)
 
 
 def activate_configuration(session, name: str, doc=None) -> dict:

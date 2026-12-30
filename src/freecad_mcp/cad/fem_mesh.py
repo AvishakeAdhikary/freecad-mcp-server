@@ -9,6 +9,7 @@ library), so it is tried once, and FreeCAD's built-in Netgen mesher steps in.
 
 from __future__ import annotations
 
+import inspect
 import os
 import shutil
 import subprocess
@@ -317,13 +318,27 @@ def build(
     return mesh, mesher
 
 
+def _input_file(tool) -> str:
+    """What Gmsh reads. FreeCAD 26.3 renamed the attribute."""
+    return tool.model_file if hasattr(tool, "model_file") else tool.temp_file_geo
+
+
+def _keep_in(tool, folder: str) -> None:
+    """Before 26.3 the files go where the user's FEM settings say, such as beside the document."""
+    choose = tool.get_tmp_file_paths
+    if "param_working_dir" in inspect.signature(choose).parameters:
+        tool.get_tmp_file_paths = lambda: choose(folder)
+
+
 def _with_gmsh(mesh, program: str, clock: Clock) -> None:
     from femmesh.gmshtools import GmshTools
 
     tool = GmshTools(mesh)
     tool.get_gmsh_command = lambda: setattr(tool, "gmsh_bin", program)
+    _keep_in(tool, mesh.WorkingDirectory)
     tool.prepare()
-    done = run_program([program, "-v", "2", "-", tool.model_file], clock, "The mesher", mesh.WorkingDirectory)
+    command = [program, "-v", "2", "-", _input_file(tool)]
+    done = run_program(command, clock, "The mesher", mesh.WorkingDirectory)
     try:
         tool.update_properties()
     except Exception:  # noqa: BLE001 - no mesh file: what Gmsh said is the reason

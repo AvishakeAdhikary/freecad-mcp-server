@@ -18,6 +18,7 @@ from ..util.result import ToolError
 from . import selection, table
 from .offscreen import snapshot
 from .ops import documents
+from .references import rebuild
 from .session import app, errors_in, find_object
 
 #: Outcomes of recent steps, so a client that timed out can learn what happened.
@@ -63,7 +64,7 @@ def transaction(session, label: str, work):
     except BaseException:
         if name in app().listDocuments():
             doc.abortTransaction()
-            doc.recompute()
+            rebuild(doc)
             _restore(session._sketches, name, sketch)
             _restore(session._bodies, name, body)
         raise
@@ -322,7 +323,7 @@ def verify(session, document: str, names: dict, expect: dict) -> dict:
     _activate(session, document)
     doc = session.active_doc()
     if expect.get("rebuild", True):
-        doc.recompute()
+        rebuild(doc)
     failed: list[dict] = []
     problems = errors_in(doc)
     allowed = expect.get("max_errors", 0)

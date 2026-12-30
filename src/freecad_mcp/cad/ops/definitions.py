@@ -6,6 +6,7 @@ import re
 
 from ...util.result import ToolError
 from .. import selection
+from ..references import rebuild
 from ..session import errors_in, find_object, status_text
 
 _SKIP = {
@@ -91,7 +92,7 @@ def modify(session, obj, parameters: dict, unit=None, converter=None) -> dict:
             )
         write(obj, prop, value, unit, converter)
         changed[_snake(prop)] = _show(getattr(obj, prop), session.config.precision)
-    doc.recompute()
+    rebuild(doc)
     problems = errors_in(doc)
     if problems:
         raise ToolError(

@@ -3,7 +3,7 @@
 | FreeCAD | Level | Meaning |
 |---|---|---|
 | 26.3 | `verified` | The live suite passes on Windows 11, headless and in a window. |
-| 1.0 and later | `compatible` | The code allows for it. On 1.1.3 (Linux, headless) most of the suite passes; see the gaps below. |
+| 1.0 and later | `compatible` | The code allows for it. On 1.1.3 the live suite passes on Linux, headless, also in CI. 1.0 was not run. |
 | before 1.0 | `unsupported` | It has no Assembly workbench. |
 
 `connect_freecad` reports the level as `version_support`. The list is `VERIFIED_FREECAD` in
@@ -16,14 +16,15 @@ nothing is installed into it.
 
 * Patterns in two directions need FreeCAD 1.1 or later. Before that they return
   `UNSUPPORTED_CAPABILITY`; use two patterns.
+* `cam` facing uses `MillFacing`, which is new in 26.3. Before that it uses `MillFace`: `zigzag` is the
+  same, `spiral` cuts rings instead, and `one_way` returns `UNSUPPORTED_CAPABILITY`; use `zigzag`.
+* Before 26.3 FreeCAD can lose the edges under a fillet or chamfer when the part below changes ("Invalid
+  edge link"). The server finds each edge again by the two faces it lies between. If that is not certain,
+  the change is refused with `REBUILD_FAILED`; make the fillet again after the change.
 * Everything else that differs is looked up in the running FreeCAD, not decided by its version.
   `get_freecad_info` reports the workbenches, solvers and add-ons it found.
 
-Known gaps on 1.1.3, all from one headless run on Linux:
-
-* `fem` with the Gmsh mesher fails (`GmshTools` has no `model_file`).
-* `cam` facing fails (there is no `Path.Op.MillFacing`).
-* Changing a dimension under a fillet failed in one test (`breaks Round`). The cause is not known.
+Not run on 1.1.3: FreeCAD's window, sheet metal and fasteners.
 
 Development snapshots between releases are not supported. The one of 2026-09-16 on conda-forge joins
 sketch chamfers at the wrong point, and sorts above 26.3, so ask for `freecad=26.3` there.
@@ -33,7 +34,7 @@ sketch chamfers at the wrong point, and sorts above 26.3, so ask for `freecad=26
 | System | State |
 |---|---|
 | Windows 11 | Live-verified |
-| Linux | The live suite passes headless on FreeCAD 26.3 from conda-forge, also in CI. Not run: the window, sheet metal, fasteners |
+| Linux | The live suite passes headless on FreeCAD 26.3 and 1.1.3 from conda-forge, also in CI. Not run: the window, sheet metal, fasteners |
 | macOS | FreeCAD is searched for in `/Applications`; not run live |
 | WSL | Uses a Linux FreeCAD, else the one on the Windows host |
 

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from ...util.result import ToolError, one_of
 from .. import selection, window
+from ..references import rebuild
 from ..session import ASSEMBLY, DRAWING, PART, TYPE_KEY, app, errors_in, gui, is_type, user_path
 
 NATIVE = (".fcstd",)
@@ -584,7 +585,7 @@ def rebuild_document(session, force: bool = False) -> dict:
     from .parameters import refresh_copies
 
     copies = refresh_copies(session, doc)
-    count = doc.recompute(None, True)
+    count = rebuild(doc, force=True)
     out = {"rebuilt": count}
     if copies:
         out["configured_copies_updated"] = copies
@@ -614,7 +615,7 @@ def history(session, action: str = "list", steps: int = 1) -> dict:
             )  # fmt: skip
         for _ in range(steps):
             doc.undo() if action == "undo" else doc.redo()
-        doc.recompute()
+        rebuild(doc)
         out["steps"] = available[:steps]
         touch(doc)
         problems = errors_in(doc)

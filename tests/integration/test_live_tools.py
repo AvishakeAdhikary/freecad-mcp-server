@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import struct
 
 import pytest
@@ -66,6 +67,87 @@ def test_a_cam_job_cuts_the_part_and_nothing_more(cad, tmp_path):
     assert "M3" in code
     assert code.index("M3") < code.index("M5")
     assert {"M2", "M30"} & set(code)
+
+
+def test_a_study_leaves_nothing_beside_the_part(cad, tmp_path):
+    settings = "App.ParamGet('User parameter:BaseApp/Preferences/Mod/Fem/General')"
+    names = ("UseTempDirectory", "UseBesideDirectory")
+    before = cad.ok(
+        "execute_python", code=f"result = [{settings}.GetBool(n, n == 'UseTempDirectory') for n in {names}]"
+    )
+    cad.ok("execute_python", code=f"[{settings}.SetBool(n, v) for n, v in zip({names}, (False, True))]")
+    try:
+        cad.plan(ARM)
+        cad.ok("save_document", file_path=str(tmp_path / "Arm.FCStd"))
+        cad.ok(
+            "fem_analysis",
+            fixed={"select": "left"},
+            loads=[{"type": "force", "faces": {"select": "right"}, "value": 100, "direction": "-z"}],
+        )
+        assert [p.name for p in tmp_path.iterdir()] == ["Arm.FCStd"]
+    finally:
+        cad.ok(
+            "execute_python", code=f"[{settings}.SetBool(n, v) for n, v in zip({names}, {before['result']})]"
+        )
+
+
+def _facing(cad, pattern: str, margin: float) -> dict:
+    cad.plan("features:\n  - {id: Plate, op: primitive, type: box, length: 60, width: 40, height: 10}\n")
+    return cad(
+        "cam_job",
+        material="aluminium",
+        stock={"margin": margin, "top": 1},
+        # Two tools: FreeCAD must not have to guess which one the first operation uses.
+        tools=[{"type": "endmill", "diameter": 6}, {"type": "endmill", "diameter": 10}],
+        operations=[{"type": "face", "pattern": pattern, "tool": 1}],
+    )
+
+
+@pytest.mark.parametrize("margin", [0, 3])
+@pytest.mark.parametrize("pattern", ["zigzag", "one_way", "spiral"])
+def test_facing_clears_the_whole_top(cad, pattern, margin):
+    answer = _facing(cad, pattern, margin)
+    if pattern == "one_way" and not answer["ok"]:
+        assert answer["error"]["code"] == "UNSUPPORTED_CAPABILITY"
+        assert "26.3" in answer["error"]["message"]
+        version = cad.ok("get_freecad_info")["freecad_version"]
+        assert int(str(version).split(".")[0]) < 26
+        return
+    assert answer["ok"], answer
+    check = answer["data"]["check"]
+    assert check["cut_into_part_mm"] == 0
+    # Facing leaves the sides alone. The check forgives one cell, 0.25 mm, next to the walls.
+    beside = ((60 + 2 * margin) * (40 + 2 * margin) - 60.5 * 40.5) * 10 if margin else 0
+    assert check["left_mm3"] == pytest.approx(beside, abs=3)
+
+
+ROUNDED = """
+features:
+  - {id: Base_Sketch, op: sketch, plane: top, entities: [{type: rectangle, x1: 0, y1: 0, x2: 80, y2: 60}]}
+  - {id: Base, op: extrude, profile: Base_Sketch, depth: 10}
+  - {id: Round, op: fillet, radius: 2, edges: {of: Base, direction: z, near: [0, 0, 5]}}
+  - {id: Bevel, op: chamfer, distance: 3, edges: {direction: z, near: [80, 60, 5]}}
+"""
+
+
+def test_rounded_edges_survive_every_way_of_changing_the_part(cad):
+    def volume(depth):
+        return (80 * 60 - (4 - math.pi) - 4.5) * depth
+
+    def measured():
+        assert not cad.ok("rebuild_document")["feature_errors"]
+        return cad.ok("analyze_model", analysis_type="mass_properties")["volume_mm3"]
+
+    cad.plan(ROUNDED)
+    assert measured() == pytest.approx(volume(10), rel=1e-6)
+    for depth in (20, 35, 12):
+        cad.ok("modify_dimension", name="Length@Base", value=depth)
+        assert measured() == pytest.approx(volume(depth), rel=1e-6)
+    cad.ok("history", action="undo")
+    assert measured() == pytest.approx(volume(35), rel=1e-6)
+    refused = cad("modify_dimension", name="Radius@Round", value=500)
+    assert refused["error"]["code"] == "REBUILD_FAILED"
+    assert measured() == pytest.approx(volume(35), rel=1e-6)  # and the rollback kept the edges
 
 
 def test_a_step_export_holds_the_same_solid(cad, tmp_path):

@@ -11,6 +11,7 @@ import math
 
 from ...util.result import ToolError, one_of, require, require_positive
 from .. import selection
+from ..references import rebuild
 from ..session import (
     app,
     body_of,
@@ -1449,7 +1450,7 @@ def modify_dimension(
         obj = require_object(doc, modify(session, obj, {"value": wanted}, "mm", converter)["mate"])
     else:
         _write_dimension(dimension_host(obj), entry, wanted, angular)
-    doc.recompute()
+    rebuild(doc)
     problems = errors_in(doc)
     if problems:
         raise ToolError(
@@ -1506,7 +1507,7 @@ def edit_feature(
             solids = [o for o in body.Group if is_type(o, "PartDesign::Feature")]
             if solids:
                 body.Tip = solids[-1]
-        doc.recompute()
+        rebuild(doc)
         return {"action": kind, "body": selection.body_summary(doc)}
     obj = require_object(doc, require(feature, "feature"))
     if session.doc_type(doc) == "ASSEMBLY" and kind in (
@@ -1546,7 +1547,7 @@ def edit_feature(
 
 
 def _after_edit(doc, action: str, label: str) -> dict:
-    doc.recompute()
+    rebuild(doc)
     out = {"action": action, "feature": label, "body": selection.body_summary(doc)}
     problems = errors_in(doc)
     if problems:
@@ -1603,7 +1604,7 @@ def _rollback(doc, obj) -> dict:
     if not earlier:
         raise ToolError("INVALID_PARAMETER", f"Nothing comes before '{obj.Label}' in {body.Label}.")
     body.Tip = earlier[-1]
-    doc.recompute()
+    rebuild(doc)
     return {
         "action": "rollback_to",
         "feature": obj.Label,
