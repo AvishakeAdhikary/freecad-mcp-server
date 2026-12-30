@@ -79,6 +79,8 @@ jobs:
           mkdir -p "$FREECAD_MCP_TEST_PROFILE"
           FREECAD_MCP_EXE="$(find "$MAMBA_ROOT_PREFIX/envs/freecad/bin" -iname freecadcmd | head -n 1)"
           export FREECAD_MCP_EXE
+          # Without FreeCAD every live test skips itself, which would look like a pass.
+          test -n "$FREECAD_MCP_EXE" || { echo "::error::freecadcmd not found"; exit 1; }
           uv run pytest -m live -v
 
   installer-lint:

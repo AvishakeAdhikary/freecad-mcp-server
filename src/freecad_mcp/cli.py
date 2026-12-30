@@ -247,11 +247,14 @@ def _check_freecad(check, offline: bool) -> None:
     from .installer import addon
     from .tools.connection import version_support
 
-    exe = find_freecad(load_config().exe_path)
+    configured = load_config().exe_path
+    exe = find_freecad(configured)
     check(
         "FreeCAD installation",
         exe is not None,
         str(exe or "install it from freecad.org, or set FREECAD_MCP_EXE"),
+        # Plans, skills and dry runs work without FreeCAD; a configured path that is wrong is an error.
+        warn=offline and not configured,
     )
     if exe is None or offline:
         return

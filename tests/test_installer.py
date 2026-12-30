@@ -257,3 +257,29 @@ class TestCli:
         monkeypatch.setattr(clients.Env, "current", classmethod(lambda cls: env_for(tmp_path)))
         with pytest.raises(SystemExit):
             cli.run_cli(["install", "--scope", "global", "--clients", "notepad", "--yes"])
+
+
+class TestDoctorWithoutFreeCAD:
+    def freecad_check(self, monkeypatch, exe: str, offline: bool) -> tuple[bool, bool]:
+        """(ok, only a warning) of the FreeCAD installation check."""
+        from freecad_mcp.bridge import launcher
+
+        monkeypatch.setenv("FREECAD_MCP_EXE", exe)
+        monkeypatch.setattr(launcher, "candidates", list)
+        seen = {}
+
+        def check(label, ok, detail="", warn=False):
+            seen[label] = (ok, warn)
+
+        cli._check_freecad(check, offline)
+        return seen["FreeCAD installation"]
+
+    def test_offline_only_warns(self, monkeypatch):
+        assert self.freecad_check(monkeypatch, "", offline=True) == (False, True)
+
+    def test_online_fails(self, monkeypatch):
+        assert self.freecad_check(monkeypatch, "", offline=False) == (False, False)
+
+    def test_a_wrong_configured_path_fails_even_offline(self, monkeypatch, tmp_path):
+        missing = str(tmp_path / "freecadcmd")
+        assert self.freecad_check(monkeypatch, missing, offline=True) == (False, False)

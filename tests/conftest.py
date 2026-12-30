@@ -40,8 +40,9 @@ def pytest_collection_modifyitems(config, items):
             continue
         if installed is None:
             from freecad_mcp.bridge.launcher import find_freecad
+            from freecad_mcp.config import load_config
 
-            installed = find_freecad() is not None
+            installed = find_freecad(load_config().exe_path) is not None
         if not installed:
             item.add_marker(pytest.mark.skip(reason="needs a FreeCAD installation"))
 
