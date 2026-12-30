@@ -1,0 +1,111 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "freecad-mcp"
+version = "1.0.0"
+description = "MCP server for FreeCAD: CAD plans, multi-document projects and workflow skills, windowed or headless"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-only"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Avishake Adhikary" }]
+maintainers = [{ name = "Avishake Adhikary" }]
+keywords = ["freecad", "mcp", "model-context-protocol", "cad", "cam", "fem", "automation", "agent-skills"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Manufacturing",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+]
+
+dependencies = [
+    "mcp>=2.3.0,<3",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/AvishakeAdhikary/freecad-mcp-server"
+Repository = "https://github.com/AvishakeAdhikary/freecad-mcp-server"
+Issues = "https://github.com/AvishakeAdhikary/freecad-mcp-server/issues"
+Documentation = "https://github.com/AvishakeAdhikary/freecad-mcp-server/tree/main/docs"
+
+[project.scripts]
+# No arguments: the stdio MCP server. Subcommands: install, uninstall, doctor, skills.
+freecad-mcp = "freecad_mcp.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"freecad_mcp.skills" = ["*/*/SKILL.md", "*/*/references/*.md"]
+"freecad_mcp.addon" = ["**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Offline tests never need FreeCAD. Live ones start their own in a throwaway profile.
+markers = [
+    "live: drives a real FreeCAD; needs FREECAD_MCP_LIVE=1",
+    "gui: live, and needs FreeCAD's window",
+    "addon: live, and needs the SheetMetal or Fasteners add-on",
+]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+# Codes from security/blind-except linters (bandit, flake8-blind-except) that the
+# existing code annotates deliberately. Declaring them external keeps those
+# annotations as documentation instead of RUF100 flagging them as unused.
+external = ["BLE001", "S102", "S603", "E306"]
+select = [
+    "E", "F", "W",  # pycodestyle / pyflakes
+    "I",            # import ordering
+    "UP",           # pyupgrade
+    "B",            # bugbear: common Python errors
+    "SIM",          # simplifications
+    "C4",           # comprehensions
+    "C90",          # mccabe complexity
+    "PIE",          # misc. lint
+    "PT",           # pytest style
+    "RUF100",       # unused noqa directives
+]
+ignore = [
+    # FreeCAD raises bare Exception or OCCError for almost anything; the message is rebuilt.
+    "B904",
+    "SIM105",
+    "SIM108",
+    # `ProgramData` is the real casing Windows uses; forcing uppercase is wrong here.
+    "SIM112",
+    # zip() over point runs is intentionally pairwise-truncating.
+    "B905",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# One-line example plans per op read best unwrapped; they are data, not code.
+"src/freecad_mcp/dsl/describe.py" = ["E501"]
+"tests/integration/*.py" = ["E501"]
+
+[tool.ruff.lint.pycodestyle]
+# The formatter wraps at 110; aligned tables marked `# fmt: skip` may run a little wider.
+max-line-length = 130
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[dependency-groups]
+bench = [
+    "anthropic>=0.70",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.15",
+]

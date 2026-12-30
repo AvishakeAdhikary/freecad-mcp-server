@@ -1,0 +1,57 @@
+# A plate, a pin and their assembly, mated concentric and seated, in one call.
+# Mate faces are picked by meaning, in each part's own coordinates, so no lookup is needed
+# first. A single-document assembly plan of existing files works the same way:
+# {id: Pin_1, op: component, file: "C:/parts/pin.FCStd"}.
+version: 1
+project: {name: Pin Joint, code: PIN}
+units: mm
+parameters: {pin_d: 10, clearance: 0.2}
+documents:
+  - id: plate
+    name: Plate
+    plan:
+      features:
+        - id: Plate_Sketch
+          op: sketch
+          plane: top
+          entities:
+            - {type: rectangle, x1: 0, y1: 0, x2: 80, y2: 60}
+            - {type: circle, cx: 40, cy: 30, radius: ($pin_d + $clearance) / 2}
+        - {id: Plate_Body, op: extrude, profile: Plate_Sketch, depth: 12}
+
+  - id: pin
+    name: Pin
+    plan:
+      features:
+        - id: Head_Sketch
+          op: sketch
+          plane: top
+          entities:
+            - {type: circle, cx: 0, cy: 0, radius: $pin_d}
+        - {id: Head, op: extrude, profile: Head_Sketch, depth: 4}
+        - id: Shank_Sketch
+          op: sketch
+          on: {of: Head, select: bottom}
+          entities:
+            - {type: circle, cx: 0, cy: 0, radius: $pin_d / 2}
+        - {id: Shank, op: extrude, profile: Shank_Sketch, depth: 20}
+
+  - id: joint
+    name: Pin Joint
+    type: assembly
+    plan:
+      features:
+        - {id: Plate_1, op: component, file: "@plate", fixed: true}
+        - {id: Pin_1, op: component, file: "@pin", position: [40, 30, 40]}
+        - id: Pin_In_Hole
+          op: mate
+          type: concentric
+          entities:
+            - {of: Pin_1, type: cylindrical, radius: $pin_d / 2}
+            - {of: Plate_1, type: cylindrical}
+        - id: Pin_Seated
+          op: mate
+          type: coincident
+          entities:
+            - {of: Pin_1, type: planar, near: [0.9 * $pin_d, 0, 0]}
+            - {of: Plate_1, select: top}

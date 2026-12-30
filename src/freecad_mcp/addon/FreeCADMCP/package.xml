@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
+  <name>FreeCAD MCP</name>
+  <description>Lets AI agents on this computer work in this FreeCAD through the FreeCAD MCP server.</description>
+  <version>1.0.0</version>
+  <date>2026-12-30</date>
+  <maintainer email="noreply@github.com">Avishake Adhikary</maintainer>
+  <license file="LICENSE">GPL-3.0-only</license>
+  <url type="repository" branch="main">https://github.com/AvishakeAdhikary/freecad-mcp-server</url>
+  <url type="bugtracker">https://github.com/AvishakeAdhikary/freecad-mcp-server/issues</url>
+  <icon>resources/FreeCADMCP.svg</icon>
+  <content>
+    <other>
+      <name>FreeCAD MCP bridge</name>
+      <freecadmin>1.0.0</freecadmin>
+    </other>
+  </content>
+</package>
