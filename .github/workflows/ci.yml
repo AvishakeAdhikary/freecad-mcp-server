@@ -46,11 +46,10 @@ jobs:
         run: uv run pytest
 
   live:
-    # Drives a real, headless FreeCAD: the version conda-forge ships.
+    # Drives a real, headless FreeCAD from conda-forge.
     name: Live tests / FreeCAD on Linux
     needs: test
     runs-on: ubuntu-latest
-    continue-on-error: true # only FreeCAD 26.3 on Windows is verified so far
     steps:
       - uses: actions/checkout@v4
 
@@ -64,7 +63,9 @@ jobs:
         uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: freecad
-          create-args: -c conda-forge freecad
+          # Pinned: conda-forge also has development snapshots such as 2026.09.16, which sort above
+          # 26.3. FreeCAD does not bring CalculiX, which the simulation tests need.
+          create-args: -c conda-forge freecad=26.3 calculix
           cache-environment: true
 
       - name: Sync dependencies (locked)

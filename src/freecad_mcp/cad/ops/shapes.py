@@ -360,6 +360,11 @@ def font_file(font: str | None) -> str:
     )
 
 
+def _shape_string(draft):
+    """FreeCAD 26.3 renamed this function; 28.3 drops the old name."""
+    return draft.make_shape_string if hasattr(draft, "make_shape_string") else draft.make_shapestring
+
+
 def text(
     session,
     string: str,
@@ -390,7 +395,7 @@ def text(
         converter=converter, unit=unit,
     )  # fmt: skip
     before = features._volume(place.body)
-    outline = Draft.make_shape_string(str(string), font_file(font), size)
+    outline = _shape_string(Draft)(str(string), font_file(font), size)
     outline.Justification = justify
     outline.Label = "Text_Outline"
     place.body.addObject(outline)

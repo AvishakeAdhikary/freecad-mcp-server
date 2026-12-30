@@ -3,7 +3,7 @@
 | FreeCAD | Level | Meaning |
 |---|---|---|
 | 26.3 | `verified` | The live suite passes on Windows 11, headless and in a window. |
-| 1.0 and later | `compatible` | The code allows for it, but nobody has run the suite on it. |
+| 1.0 and later | `compatible` | The code allows for it. On 1.1.3 (Linux, headless) most of the suite passes; see the gaps below. |
 | before 1.0 | `unsupported` | It has no Assembly workbench. |
 
 `connect_freecad` reports the level as `version_support`. The list is `VERIFIED_FREECAD` in
@@ -19,12 +19,21 @@ nothing is installed into it.
 * Everything else that differs is looked up in the running FreeCAD, not decided by its version.
   `get_freecad_info` reports the workbenches, solvers and add-ons it found.
 
+Known gaps on 1.1.3, all from one headless run on Linux:
+
+* `fem` with the Gmsh mesher fails (`GmshTools` has no `model_file`).
+* `cam` facing fails (there is no `Path.Op.MillFacing`).
+* Changing a dimension under a fillet failed in one test (`breaks Round`). The cause is not known.
+
+Development snapshots between releases are not supported. The one of 2026-09-16 on conda-forge joins
+sketch chamfers at the wrong point, and sorts above 26.3, so ask for `freecad=26.3` there.
+
 ## Operating systems
 
 | System | State |
 |---|---|
 | Windows 11 | Live-verified |
-| Linux | Offline suite and a headless live job in CI |
+| Linux | The live suite passes headless on FreeCAD 26.3 from conda-forge, also in CI. Not run: the window, sheet metal, fasteners |
 | macOS | FreeCAD is searched for in `/Applications`; not run live |
 | WSL | Uses a Linux FreeCAD, else the one on the Windows host |
 

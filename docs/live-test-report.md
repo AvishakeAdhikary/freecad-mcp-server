@@ -5,6 +5,9 @@ What was run in a real FreeCAD, what it showed, and what was not run.
 **Setup:** FreeCAD 26.3.0, Windows 11, December 2026, in a throwaway FreeCAD profile with SheetMetal
 0.8.32 and Fasteners 0.6.10. Every suite ran twice: headless, and with FreeCAD's window.
 
+**Linux:** FreeCAD 26.3.0 and CalculiX 2.24 from conda-forge, headless, December 2026: 106 passed and
+15 skipped, because SheetMetal and Fasteners were not installed there. CI runs the same.
+
 ## The suites
 
 | Suite | Tests | Checks |
@@ -45,6 +48,9 @@ The complete examples in the README and in this folder were built as well.
   The server uses the standard's own table.
 * **Drawings.** With a window, views are computed in the background, and exporting a PDF crashes
   FreeCAD when the sheet's tab is not open. The server waits for the views and opens the tab.
+* **Invisible export.** With a display present, Qt's `offscreen` platform still tries GLX and FreeCAD
+  ends, so the server hides the display. Before 26.3, FreeCAD can also wait for ever on its own
+  notification popup; the server keeps Qt's warnings out of it.
 * **Locked screen.** On a locked Windows session, each call to a FreeCAD window can take about four
   seconds. Headless is not affected.
 
@@ -56,8 +62,8 @@ of characters. See [benchmarks](../benchmarks/README.md).
 
 ## Not run
 
-* FreeCAD releases other than 26.3; Linux and macOS.
-* The CI workflow. The repository had not been pushed when this was written.
+* macOS, and FreeCAD's window on Linux.
+* FreeCAD releases other than 26.3, except [one run on 1.1.3](version-compatibility.md).
 * The installers end to end. They were linted and tested against temporary folders; CI runs them.
 * Two servers closing documents at the same time under real memory pressure (tested offline only).
 * A note pinned by a real right-click (its storage and reading were tested).

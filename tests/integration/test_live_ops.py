@@ -192,6 +192,8 @@ features:
 """)
     kinds = {p.suffix.lower() for p in tmp_path.iterdir() if p.stem.startswith("sheet")}
     assert {".pdf", ".dxf", ".svg"} <= kinds
+    [svg] = [p for p in tmp_path.iterdir() if p.suffix.lower() == ".svg"]
+    assert "Approved by:" in svg.read_text(encoding="utf-8")  # the title block, not only the views
 
 
 def test_configurations(cad):
@@ -241,7 +243,8 @@ def test_forming_tool_with_punch_and_bend_tables(cad, addon, tmp_path):
     assert drawing_table(cad, tmp_path, flat, "bend", "flat_pattern")[1][2] == "90°"
 
 
-def test_tab_and_slot(cad):
+def test_tab_and_slot(cad, addon):
+    addon("sheet_metal")
     plates = (
         "  - {id: Floor, op: primitive, type: box, length: 100, width: 60, height: 2}\n"
         "  - {id: Wall, op: primitive, type: box, at: [0, 20, 2], length: 100, width: 2, height: 30, merge: false}\n"

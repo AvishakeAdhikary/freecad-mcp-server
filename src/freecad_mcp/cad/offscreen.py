@@ -21,6 +21,7 @@ from ..util.result import ToolError
 from .session import app
 
 _TIMEOUT = 150
+_OUTPUT = "output.txt"
 
 
 def export_pages(doc, jobs: list[tuple[str, Path]]) -> None:
@@ -42,7 +43,9 @@ def export_pages(doc, jobs: list[tuple[str, Path]]) -> None:
         )
         if result.get("error"):
             raise ToolError(
-                "EXPORT_FAILED", f"The invisible FreeCAD could not export the sheet: {result['error']}."
+                "EXPORT_FAILED",
+                f"The invisible FreeCAD could not export the sheet: {result['error']}.",
+                details=_said(folder),
             )
     finally:
         shutil.rmtree(folder, ignore_errors=True)
@@ -80,28 +83,42 @@ def _check_plugin(program: str) -> None:
         )
 
 
+def _said(folder: Path) -> dict:
+    """The end of what the invisible FreeCAD wrote, and where it was if it got stuck."""
+    out = {}
+    for key, name in (("log", _OUTPUT), ("stuck_at", "stack.txt")):
+        path = folder / name
+        text = path.read_text(encoding="utf-8", errors="replace").strip() if path.is_file() else ""
+        if text:
+            out[key] = text[-1500:]
+    return out
+
+
 def _run(program: str, folder: Path) -> None:
     _check_plugin(program)
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "FREECAD_MCP_EXPORT_JOB": str(folder / "job.json")}
-    env.pop("FREECAD_MCP_PACKAGE", None)
+    # With a display at hand Qt's offscreen platform still tries GLX there, and FreeCAD ends at once.
+    for name in ("FREECAD_MCP_PACKAGE", "DISPLAY", "WAYLAND_DISPLAY"):
+        env.pop(name, None)
     if sys.platform == "win32":  # the offscreen display knows no Windows fonts by itself
         env.setdefault("QT_QPA_FONTDIR", str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Fonts"))
     options: dict = {
         "stdin": subprocess.DEVNULL,
-        "stdout": subprocess.DEVNULL,
-        "stderr": subprocess.DEVNULL,
+        "stderr": subprocess.STDOUT,
         "env": env,
     }
     if sys.platform == "win32":
         options["creationflags"] = subprocess.CREATE_NO_WINDOW
     script = Path(__file__).with_name("offscreen_job.py")
     try:
-        subprocess.run([program, str(script)], timeout=_TIMEOUT, check=False, **options)
+        with open(folder / _OUTPUT, "wb") as output:
+            subprocess.run([program, str(script)], timeout=_TIMEOUT, check=False, stdout=output, **options)
     except subprocess.TimeoutExpired:  # run() has already ended the process it started
         raise ToolError(
             "EXPORT_FAILED",
             f"The invisible FreeCAD did not finish within {_TIMEOUT} s.",
             hint="Try DXF, or a FreeCAD window.",
+            details=_said(folder),
         ) from None
 
 
